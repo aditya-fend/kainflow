@@ -10,7 +10,7 @@ Mini **Order-to-Stock OS** untuk bisnis kain: katalog kain, order storefront & P
 - **Web**: Next.js 16 App Router + React 19 + TypeScript + Tailwind CSS + shadcn/ui
 - **Form & data**: React Hook Form + Zod + TanStack Query
 - **Test**: Jest + Supertest (API), Vitest (web)
-- **Infra**: pnpm workspace, Docker Compose, GitLab CI + GitHub Actions
+- **Infra**: pnpm workspace, Docker Compose, GitHub Actions (hijau) + GitLab CI (YAML valid; pipeline menunggu verifikasi identitas akun)
 
 ## Struktur
 
@@ -145,8 +145,8 @@ Storefront (Next.js) melakukan rewrite `/api/*` ke API NestJS, jadi browser mema
 
 ## CI
 
-- GitLab: `.gitlab-ci.yml` — stage `lint`, `test` (Postgres 16 + Redis 7, migrasi + seed DB test, Jest unit, Supertest e2e, Vitest), `build`.
-- GitHub Actions: `.github/workflows/ci.yml` — mirror job yang sama.
+- GitHub Actions: `.github/workflows/ci.yml` — lint, test (Postgres 16 + Redis 7, migrasi + seed, Jest unit, Supertest e2e, Vitest), build. Run terakhir hijau.
+- GitLab: `.gitlab-ci.yml` — konfigurasi yang sama dan lolos `glab ci lint`. Pipeline push ditolak GitLab (`Identity verification is required in order to run CI jobs`) sampai verifikasi identitas akun selesai.
 
 ## Demo
 
@@ -164,5 +164,8 @@ langkah ada di [`docs/DEMO.md`](docs/DEMO.md).
 - [x] Catalog API + storefront katalog/detail/cart
 - [x] Orders transaksional + idempotensi + POS + auth/RBAC/audit
 - [x] BullMQ worker + panel Jobs + retry + rekonsiliasi + cron opsional
-- [x] Test unit/integration/e2e + Vitest + Docker Compose + CI
+- [x] Test unit/integration/e2e + Vitest
+- [x] Docker Compose dari nol (`docker compose up --build`: db, redis, api, worker, web healthy)
+- [x] GitHub Actions CI hijau (lint, test, build)
+- [ ] GitLab CI: YAML valid, tetapi pipeline ditolak sampai verifikasi identitas akun GitLab selesai
 - [x] Rekaman demo GIF/video (`docs/demo-kainflow.gif` + `.mp4`)
