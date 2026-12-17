@@ -156,6 +156,26 @@ Rekaman layar direkam dengan Playwright (Chromium). Versi video lebih ringan:
 [`docs/demo-kainflow.mp4`](docs/demo-kainflow.mp4). Skrip demo langkah demi
 langkah ada di [`docs/DEMO.md`](docs/DEMO.md).
 
+## Batasan & Out of Scope
+
+- Payment gateway nyata, ongkos kirim, kode pos/alamat terstruktur.
+- Akun/registrasi customer, wishlist, review produk.
+- Upload/foto produk nyata, manajemen kategori lanjutan.
+- Integrasi nyata dengan SJA Textile; semua data, brand, dan logo bersifat sintetis.
+- Multi-tenant, multi-gudang, multi-currency.
+- Notifikasi email/WhatsApp nyata (adapter disimulasikan/di-mock, hasil tercatat di tabel `Notification`).
+- Live production deployment.
+
+## Future Improvements (di luar MVP)
+
+- Transactional outbox untuk enqueue job yang dijamin konsisten dengan commit order.
+- Payment gateway nyata + rekonsiliasi pembayaran.
+- Multi-gudang, stok opname, dan penyesuaian stok manual dengan approval.
+- Notifikasi email/WhatsApp nyata via adapter (Resend/Fonnte) dengan template.
+- Integrasi marketplace (Shopee/TikTok Shop) dan sinkronisasi ERP/POS eksternal.
+- OpenAPI/Swagger, rate limiting, observability (OpenTelemetry), audit viewer dengan filter.
+- Live staging deployment dengan backup database dan monitoring.
+
 ## Status
 
 - [x] Inisialisasi monorepo & repo GitHub
