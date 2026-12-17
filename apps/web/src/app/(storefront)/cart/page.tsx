@@ -233,16 +233,14 @@ export default function CartPage() {
             </dl>
 
             <Button
-              type="button"
+              asChild
               size="lg"
-              disabled
               className="mt-6 h-12 w-full rounded-xl text-sm font-semibold"
             >
-              Lanjut ke checkout
+              <Link href="/checkout">Lanjut ke checkout</Link>
             </Button>
             <p className="mt-2 text-center text-xs text-muted-foreground">
-              Checkout storefront tersedia di increment berikutnya (orders &
-              reservasi stok).
+              Data pengiriman diisi di langkah berikutnya.
             </p>
 
             <Button

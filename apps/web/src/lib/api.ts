@@ -1,4 +1,19 @@
-import type { FabricListResponse, PublicFabric } from "./types";
+import type {
+  AdminVariantListResponse,
+  AuditLogListResponse,
+  AuthUser,
+  CreateOrderPayload,
+  DashboardSummary,
+  FabricListResponse,
+  Order,
+  OrderChannel,
+  OrderDetail,
+  OrderListResponse,
+  OrderStatus,
+  PaymentStatus,
+  PublicFabric,
+  VariantMovementsResponse,
+} from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -25,7 +40,11 @@ export async function apiFetch<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(path, { ...init, headers });
+  const response = await fetch(path, {
+    ...init,
+    headers,
+    credentials: "same-origin",
+  });
 
   if (!response.ok) {
     let message = `Permintaan gagal (${response.status})`;
@@ -47,6 +66,26 @@ export async function apiFetch<T>(
   return (await response.json()) as T;
 }
 
+function withQuery(
+  path: string,
+  params: Record<string, string | number | undefined>,
+): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined) {
+      continue;
+    }
+    const text = String(value).trim();
+    if (text) {
+      search.set(key, text);
+    }
+  }
+  const query = search.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+/* ---------- Public catalog ---------- */
+
 export interface CatalogFilters {
   search?: string;
   category?: string;
@@ -56,16 +95,11 @@ export function fetchCatalog(
   filters: CatalogFilters,
   signal?: AbortSignal,
 ): Promise<FabricListResponse> {
-  const params = new URLSearchParams();
-  if (filters.search?.trim()) {
-    params.set("search", filters.search.trim());
-  }
-  if (filters.category?.trim()) {
-    params.set("category", filters.category.trim());
-  }
-  const query = params.toString();
   return apiFetch<FabricListResponse>(
-    `/api/catalog/fabrics${query ? `?${query}` : ""}`,
+    withQuery("/api/catalog/fabrics", {
+      search: filters.search,
+      category: filters.category,
+    }),
     { signal },
   );
 }
@@ -78,4 +112,149 @@ export function fetchFabric(
     `/api/catalog/fabrics/${encodeURIComponent(slug)}`,
     { signal },
   );
+}
+
+/* ---------- Storefront orders ---------- */
+
+export function createStorefrontOrder(
+  payload: CreateOrderPayload,
+  idempotencyKey: string,
+): Promise<Order> {
+  return apiFetch<Order>("/api/orders", {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(payload),
+  });
+}
+
+/* ---------- Auth ---------- */
+
+export function login(input: {
+  email: string;
+  password: string;
+}): Promise<{ user: AuthUser }> {
+  return apiFetch<{ user: AuthUser }>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function logout(): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>("/api/auth/logout", { method: "POST" });
+}
+
+export function fetchMe(signal?: AbortSignal): Promise<{ user: AuthUser }> {
+  return apiFetch<{ user: AuthUser }>("/api/auth/me", { signal });
+}
+
+/* ---------- Admin ---------- */
+
+export function fetchDashboardSummary(
+  signal?: AbortSignal,
+): Promise<DashboardSummary> {
+  return apiFetch<DashboardSummary>("/api/admin/dashboard/summary", {
+    signal,
+  });
+}
+
+export function fetchAdminVariants(
+  search?: string,
+  signal?: AbortSignal,
+): Promise<AdminVariantListResponse> {
+  return apiFetch<AdminVariantListResponse>(
+    withQuery("/api/admin/variants", { search }),
+    { signal },
+  );
+}
+
+export function fetchVariantMovements(
+  id: string,
+  signal?: AbortSignal,
+): Promise<VariantMovementsResponse> {
+  return apiFetch<VariantMovementsResponse>(
+    `/api/admin/variants/${encodeURIComponent(id)}/movements`,
+    { signal },
+  );
+}
+
+export interface AdminOrderFilters {
+  status?: OrderStatus | "";
+  channel?: OrderChannel | "";
+  search?: string;
+  page?: number;
+}
+
+export function fetchAdminOrders(
+  filters: AdminOrderFilters,
+  signal?: AbortSignal,
+): Promise<OrderListResponse> {
+  return apiFetch<OrderListResponse>(
+    withQuery("/api/admin/orders", {
+      status: filters.status || undefined,
+      channel: filters.channel || undefined,
+      search: filters.search,
+      page: filters.page && filters.page > 1 ? filters.page : undefined,
+    }),
+    { signal },
+  );
+}
+
+export function fetchAdminOrder(
+  id: string,
+  signal?: AbortSignal,
+): Promise<OrderDetail> {
+  return apiFetch<OrderDetail>(
+    `/api/admin/orders/${encodeURIComponent(id)}`,
+    { signal },
+  );
+}
+
+export function createPosOrder(
+  payload: CreateOrderPayload,
+  idempotencyKey: string,
+): Promise<Order> {
+  return apiFetch<Order>("/api/admin/orders", {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateOrderStatus(
+  id: string,
+  status: "CONFIRMED" | "READY" | "COMPLETED",
+): Promise<Order> {
+  return apiFetch<Order>(
+    `/api/admin/orders/${encodeURIComponent(id)}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    },
+  );
+}
+
+export function updateOrderPayment(
+  id: string,
+  paymentStatus: PaymentStatus,
+): Promise<Order> {
+  return apiFetch<Order>(
+    `/api/admin/orders/${encodeURIComponent(id)}/payment`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ paymentStatus }),
+    },
+  );
+}
+
+export function cancelOrder(id: string): Promise<Order> {
+  return apiFetch<Order>(
+    `/api/admin/orders/${encodeURIComponent(id)}/cancel`,
+    { method: "POST" },
+  );
+}
+
+export function fetchAuditLogs(
+  signal?: AbortSignal,
+): Promise<AuditLogListResponse> {
+  return apiFetch<AuditLogListResponse>("/api/admin/audit-logs", { signal });
 }
