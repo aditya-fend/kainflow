@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, "feat/**"]
+  pull_request:
+    branches: [dev]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  JWT_SECRET: ci-dummy-jwt-secret-change-me
+  WEB_ORIGIN: http://localhost:3000
+  ENABLE_RECONCILIATION_CRON: "false"
+  DEMO_ADMIN_EMAIL: admin@kainflow.test
+  DEMO_ADMIN_PASSWORD: kainflow-admin-demo
+  DEMO_STAFF_EMAIL: staff@kainflow.test
+  DEMO_STAFF_PASSWORD: kainflow-staff-demo
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter api db:generate
+        env:
+          DATABASE_URL: postgresql://kainflow:kainflow@localhost:5432/kainflow?schema=public
+      - run: pnpm --filter api lint
+      - run: pnpm --filter web lint
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kainflow
+          POSTGRES_PASSWORD: kainflow
+          POSTGRES_DB: kainflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kainflow -d kainflow_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://kainflow:kainflow@localhost:5432/kainflow_test?schema=public
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter api db:generate
+      - run: pnpm --filter api db:deploy
+      - run: pnpm --filter api db:seed
+      - run: pnpm --filter api test
+      - run: pnpm --filter api test:e2e
+      - run: pnpm --filter web test
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter api db:generate
+        env:
+          DATABASE_URL: postgresql://kainflow:kainflow@localhost:5432/kainflow?schema=public
+      - run: pnpm --filter api build
+      - run: pnpm --filter web build

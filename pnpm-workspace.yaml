@@ -7,4 +7,5 @@ allowBuilds:
   "@parcel/watcher": true
   "@prisma/engines": true
   esbuild: true
+  msgpackr-extract: false
   prisma: true

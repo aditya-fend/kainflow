@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Activity,
   Boxes,
   ClipboardList,
   LayoutDashboard,
@@ -32,6 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/admin/stock", label: "Stok", icon: Boxes },
   { href: "/admin/pos", label: "POS", icon: ShoppingCart },
   { href: "/admin/orders", label: "Order", icon: ClipboardList },
+  { href: "/admin/jobs", label: "Jobs", icon: Activity },
   { href: "/admin/audit", label: "Audit", icon: ScrollText, adminOnly: true },
 ];
 
@@ -130,7 +132,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
             <nav
               aria-label="Navigasi backoffice"
-              className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
+              className="flex flex-wrap gap-1 lg:flex-col"
             >
               {visibleNav.map((item) => {
                 const Icon = item.icon;
