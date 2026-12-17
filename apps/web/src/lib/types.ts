@@ -234,3 +234,39 @@ export interface DashboardSummary {
 export interface AuditLogListResponse {
   items: AuditLogEntry[];
 }
+
+
+/* ---------- Admin jobs ---------- */
+
+export type JobRunStatus = "QUEUED" | "ACTIVE" | "COMPLETED" | "FAILED";
+
+export type JobName = "order-confirmed" | "stock-reconciliation";
+
+export interface ReconciliationMismatch {
+  variantId: string;
+  sku: string;
+  fabricName: string;
+  variantLabel: string;
+  stockMeters: number;
+  ledgerTotal: number;
+  difference: number;
+}
+
+export interface JobRun {
+  id: string;
+  bullJobId: string;
+  queueName: string;
+  name: JobName | string;
+  status: JobRunStatus;
+  attemptsMade: number;
+  lastError: string | null;
+  payload: unknown;
+  result: unknown;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface JobListResponse {
+  items: JobRun[];
+  meta: { total: number };
+}

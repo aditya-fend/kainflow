@@ -12,6 +12,8 @@
     "test": "pnpm -r test",
     "db:generate": "pnpm --filter api db:generate",
     "db:migrate": "pnpm --filter api db:migrate",
-    "db:seed": "pnpm --filter api db:seed"
+    "db:seed": "pnpm --filter api db:seed",
+    "dev:worker": "pnpm --filter api start:worker",
+    "test:e2e": "pnpm --filter api test:e2e"
   }
 }

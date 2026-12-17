@@ -1,0 +1,69 @@
+stages:
+  - lint
+  - test
+  - build
+
+default:
+  image: node:24-bookworm
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store
+
+variables:
+  PNPM_STORE_DIR: .pnpm-store
+  DATABASE_URL: postgresql://kainflow:kainflow@localhost:5432/kainflow?schema=public
+  JWT_SECRET: ci-dummy-jwt-secret-change-me
+  WEB_ORIGIN: http://localhost:3000
+  ENABLE_RECONCILIATION_CRON: "false"
+  DEMO_ADMIN_EMAIL: admin@kainflow.test
+  DEMO_ADMIN_PASSWORD: kainflow-admin-demo
+  DEMO_STAFF_EMAIL: staff@kainflow.test
+  DEMO_STAFF_PASSWORD: kainflow-staff-demo
+  NEXT_TELEMETRY_DISABLED: "1"
+
+.pnpm_setup: &pnpm_setup
+  before_script:
+    - npm install -g pnpm@12.26.0
+    - pnpm config set store-dir "$PNPM_STORE_DIR"
+    - pnpm install --frozen-lockfile
+    - pnpm --filter api db:generate
+
+lint:
+  <<: *pnpm_setup
+  stage: lint
+  script:
+    - pnpm --filter api lint
+    - pnpm --filter web lint
+
+test:
+  <<: *pnpm_setup
+  stage: test
+  services:
+    - name: postgres:16
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  variables:
+    POSTGRES_USER: kainflow
+    POSTGRES_PASSWORD: kainflow
+    POSTGRES_DB: kainflow_test
+    DATABASE_URL: postgresql://kainflow:kainflow@postgres:5432/kainflow_test?schema=public
+    REDIS_URL: redis://redis:6379
+  script:
+    - pnpm --filter api db:deploy
+    - pnpm --filter api db:seed
+    - pnpm --filter api test
+    - pnpm --filter api test:e2e
+    - pnpm --filter web test
+
+build:
+  <<: *pnpm_setup
+  stage: build
+  variables:
+    DATABASE_URL: postgresql://kainflow:kainflow@localhost:5432/kainflow?schema=public
+  script:
+    - pnpm --filter api build
+    - pnpm --filter web build

@@ -173,6 +173,13 @@ describe('Orders, Auth, RBAC, Admin (e2e)', () => {
     await prisma.auditLog.deleteMany({
       where: { entityType: 'Order', entityId: { in: orderIds } },
     });
+    await prisma.jobRun.deleteMany({
+      where: {
+        bullJobId: {
+          in: orderIds.map((orderId) => `order-confirmed-${orderId}`),
+        },
+      },
+    });
     await prisma.stockMovement.deleteMany({
       where: { variantId: { in: testVariantIds } },
     });

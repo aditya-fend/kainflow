@@ -5,6 +5,10 @@ import type {
   CreateOrderPayload,
   DashboardSummary,
   FabricListResponse,
+  JobListResponse,
+  JobName,
+  JobRun,
+  JobRunStatus,
   Order,
   OrderChannel,
   OrderDetail,
@@ -257,4 +261,42 @@ export function fetchAuditLogs(
   signal?: AbortSignal,
 ): Promise<AuditLogListResponse> {
   return apiFetch<AuditLogListResponse>("/api/admin/audit-logs", { signal });
+}
+
+/* ---------- Admin jobs ---------- */
+
+export interface AdminJobFilters {
+  status?: JobRunStatus | "";
+  name?: JobName | "";
+}
+
+export function fetchAdminJobs(
+  filters: AdminJobFilters,
+  signal?: AbortSignal,
+): Promise<JobListResponse> {
+  return apiFetch<JobListResponse>(
+    withQuery("/api/admin/jobs", {
+      status: filters.status || undefined,
+      name: filters.name || undefined,
+    }),
+    { signal },
+  );
+}
+
+export function triggerReconciliation(options?: {
+  simulateFailure?: boolean;
+}): Promise<JobRun> {
+  return apiFetch<JobRun>("/api/admin/jobs/reconciliation", {
+    method: "POST",
+    body: JSON.stringify({
+      simulateFailure: options?.simulateFailure === true,
+    }),
+  });
+}
+
+export function retryJob(id: string): Promise<JobRun> {
+  return apiFetch<JobRun>(
+    `/api/admin/jobs/${encodeURIComponent(id)}/retry`,
+    { method: "POST" },
+  );
 }

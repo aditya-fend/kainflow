@@ -10,6 +10,7 @@ import {
 } from '../audit/audit.mapper';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.types';
+import { JobsService } from '../jobs/jobs.service';
 import {
   OrderChannel,
   OrderStatus,
@@ -126,6 +127,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly jobs: JobsService,
   ) {}
 
   async createOrder(
@@ -293,6 +295,12 @@ export class OrdersService {
           );
 
           return order;
+        });
+
+        await this.jobs.enqueueOrderConfirmed({
+          id: created.id,
+          code: created.code,
+          channel: created.channel,
         });
 
         return toOrderResponse(created);

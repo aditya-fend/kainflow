@@ -23,8 +23,9 @@ describe('HealthController (e2e)', () => {
       .get('/api/health')
       .expect(200)
       .expect((res) => {
-        expect(res.body.status).toBe('ok');
         expect(res.body.service).toBe('kainflow-api');
+        expect(['ok', 'degraded']).toContain(res.body.status);
+        expect(res.body.checks.database).toBe('ok');
       });
   });
 
