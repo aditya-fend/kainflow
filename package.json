@@ -1,0 +1,14 @@
+{
+  "name": "kainflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KainFlow — Mini Order-to-Stock OS for fabric businesses: NestJS + Prisma + PostgreSQL + Redis/BullMQ + Next.js App Router",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev:api": "pnpm --filter api start:dev",
+    "dev:web": "pnpm --filter web dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test"
+  }
+}
